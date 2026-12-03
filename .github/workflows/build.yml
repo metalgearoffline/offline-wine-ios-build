@@ -16,6 +16,24 @@ jobs:
         run: |
           echo '74c39ee03b58e386c4f44a87fc107e96b4ceb57e864d8e1c7327de076aad0ca4  NonameWorld-iOS-input-source.zip' | shasum -a 256 -c
           unzip -q NonameWorld-iOS-input-source.zip -d work
+      - name: Preserve the synchronous canvas presentation path
+        working-directory: work
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('web/native-player.js')
+          s = p.read_text()
+          begin = s.index('let latestFrame;')
+          end = s.index('toggleConsole();', begin)
+          s = s[:begin] + '''guestContext.putImageData = (image, ...args) => {
+            drawGuest(image, ...args);
+            if (!playfield.hidden) display.paint(image);
+          };
+          ''' + s[end:]
+          s = s.replace('  await new Promise(resolve => requestAnimationFrame(resolve));\n', '')
+          s = s.replace('"DISPLAY_ERROR " + error.message', '"DISPLAY_ERROR " + (error.stack || error.message)')
+          p.write_text(s)
+          PY
       - name: Obtain pinned runtime dependencies
         working-directory: work
         run: python3 prepare-assets.py
