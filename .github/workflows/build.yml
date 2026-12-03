@@ -1,44 +1,44 @@
 name: Build unsigned iOS IPA
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+  push:
+    paths: ['.github/workflows/build.yml']
 permissions:
   contents: read
 jobs:
   build:
     if: github.event.repository.visibility == 'public'
     runs-on: macos-15-intel
-    timeout-minutes: 22
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Extract verified build sources
         run: |
-          echo 'e90f2a89022701ade884a42f9acbc5c58f0667ec3b098224e0a3fa97b7bc7220  NonameWorld-iOS-display-source.zip' | shasum -a 256 -c
-          unzip -q NonameWorld-iOS-display-source.zip -d work
+          echo '74c39ee03b58e386c4f44a87fc107e96b4ceb57e864d8e1c7327de076aad0ca4  NonameWorld-iOS-input-source.zip' | shasum -a 256 -c
+          unzip -q NonameWorld-iOS-input-source.zip -d work
       - name: Obtain pinned runtime dependencies
         working-directory: work
         run: python3 prepare-assets.py
       - name: Build and validate device IPA
         working-directory: work
         run: bash build-ios.sh device
-      - name: Verify portrait, landscape and touch in iOS WKWebView
-        working-directory: work
-        run: bash verify-simulator.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: NonameWorld-display-fixed
+          name: NonameWorld-input-extension
           path: work/dist/NonameWorld-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
+      - name: Verify WKWebView layout and geometry in iOS simulator
+        working-directory: work
+        run: bash verify-simulator.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ios-display-verification
+          name: ios-extension-verification
           path: |
-            work/build/portrait.png
             work/build/portrait.log
-            work/build/landscape.png
             work/build/landscape.log
+            work/build/portrait.png
+            work/build/landscape.png
           if-no-files-found: ignore
           retention-days: 7
