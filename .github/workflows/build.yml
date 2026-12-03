@@ -14,27 +14,31 @@ jobs:
       - uses: actions/checkout@v4
       - name: Extract verified build sources
         run: |
-          echo 'f321bee993b860613e621f0acc7993eee6a25f3947ae6482e9bab938244ea777  NonameWorld-iOS-build-source.zip' | shasum -a 256 -c
-          unzip -q NonameWorld-iOS-build-source.zip -d work
+          echo 'e90f2a89022701ade884a42f9acbc5c58f0667ec3b098224e0a3fa97b7bc7220  NonameWorld-iOS-display-source.zip' | shasum -a 256 -c
+          unzip -q NonameWorld-iOS-display-source.zip -d work
       - name: Obtain pinned runtime dependencies
         working-directory: work
         run: python3 prepare-assets.py
       - name: Build and validate device IPA
         working-directory: work
         run: bash build-ios.sh device
-      - name: Test WASM in iOS Simulator WKWebView
+      - name: Verify portrait, landscape and touch in iOS WKWebView
         working-directory: work
         run: bash verify-simulator.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: NonameWorld-unsigned
+          name: NonameWorld-display-fixed
           path: work/dist/NonameWorld-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: webkit-simulator-log
-          path: work/build/wk-probe.log
+          name: ios-display-verification
+          path: |
+            work/build/portrait.png
+            work/build/portrait.log
+            work/build/landscape.png
+            work/build/landscape.log
           if-no-files-found: ignore
           retention-days: 7
