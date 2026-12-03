@@ -1,0 +1,40 @@
+name: Build unsigned iOS IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.event.repository.visibility == 'public'
+    runs-on: macos-26
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract verified build sources
+        run: |
+          echo 'f321bee993b860613e621f0acc7993eee6a25f3947ae6482e9bab938244ea777  NonameWorld-iOS-build-source.zip' | shasum -a 256 -c
+          unzip -q NonameWorld-iOS-build-source.zip -d work
+      - name: Obtain pinned runtime dependencies
+        working-directory: work
+        run: python3 prepare-assets.py
+      - name: Build and validate device IPA
+        working-directory: work
+        run: bash build-ios.sh device
+      - name: Test WASM in iOS Simulator WKWebView
+        working-directory: work
+        run: bash verify-simulator.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NonameWorld-unsigned
+          path: work/dist/NonameWorld-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webkit-simulator-log
+          path: work/build/wk-probe.log
+          if-no-files-found: ignore
+          retention-days: 7
